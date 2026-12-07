@@ -50,3 +50,11 @@ A stream carrying the 8-byte JBIG2 file header, plus its expected raster.
 Synthetic content.
 
 No third-party imagery is used.
+
+## Vendored MMR code
+
+`src/internal/mmr.*` is not test data but is recorded here for completeness: it
+is the Group 4 decode/encode subset of **quirewise-ccitt 0.9.0**
+(https://github.com/Quirewise/quirewise-ccitt), vendored so this repository
+stays a zero-dependency single-format package. The Group 3 paths are not
+carried. Re-sync by hand when that codec's Group 4 code changes.

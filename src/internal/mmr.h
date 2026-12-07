@@ -3,9 +3,16 @@
 
 /*
  * Private ITU-T T.6 (MMR / Group 4) decoder used by generic regions with
- * MMR = 1. Copied from the quirewise-ccitt implementation during the codec
- * extraction so this repository stays dependency-free; only the decoder entry
- * point is exposed here.
+ * MMR = 1.
+ *
+ * Vendored subset of quirewise-ccitt 0.9.0
+ * (https://github.com/Quirewise/quirewise-ccitt, src/ccitt.c and
+ * src/ccitt_tables.inc): the Group 4 decode path plus the Group 4 encoder the
+ * regression fixtures use. The Group 3 paths are deliberately not carried.
+ *
+ * It is vendored rather than linked so this repository stays a zero-dependency,
+ * single-format package. When quirewise-ccitt changes its Group 4 code, the
+ * subset here must be re-synced by hand; the two are otherwise independent.
  */
 
 #include <stddef.h>

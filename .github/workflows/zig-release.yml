@@ -28,18 +28,25 @@ jobs:
         include:
           - target: x86_64-linux-musl
             name: linux-x64
+            ext: ""
           - target: aarch64-linux-musl
             name: linux-arm64
+            ext: ""
           - target: arm-linux-musleabihf
             name: linux-armv7
+            ext: ""
           - target: riscv64-linux-musl
             name: linux-riscv64
+            ext: ""
           - target: x86_64-windows-gnu
             name: win-x64
+            ext: .exe
           - target: aarch64-windows-gnu
             name: win-arm64
+            ext: .exe
           - target: x86_64-macos
             name: macos-x64
+            ext: ""
     steps:
       - uses: actions/checkout@v4
 
@@ -53,9 +60,9 @@ jobs:
           zig cc -target ${{ matrix.target }} -O2 -std=c11 \
             -Iinclude -Isrc \
             src/jbig2.c src/internal/mmr.c tools/jbig2tool.c \
-            -o jbig2
+            -o "jbig2${{ matrix.ext }}"
           mkdir -p out
-          cp jbig2 out/
+          cp "jbig2${{ matrix.ext }}" out/
           cp LICENSE README.md out/
 
       - uses: actions/upload-artifact@v4
