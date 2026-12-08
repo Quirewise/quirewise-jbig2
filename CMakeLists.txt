@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 project(QuirewiseJbig2 VERSION 0.9.0 LANGUAGES C)
 
 # Quirewise JBIG2: a standalone ITU-T T.88 bilevel codec with no dependencies.
-# Extracted from quirewise-base so the format can evolve, be tested and be
+# Standalone format package so the format can evolve, be tested and be
 # shipped on its own.
 
 include(GNUInstallDirs)
