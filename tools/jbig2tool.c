@@ -49,17 +49,17 @@ static unsigned char *read_all(const char *path, size_t *out_size) {
     return data;
 }
 
-static int write_all(const char *path, const void *data, size_t size) {
+static QwStatus write_all(const char *path, const void *data, size_t size) {
     FILE *file = fopen(path, "wb");
-    int ok;
+    int written;
     if (file == NULL) {
-        return 0;
+        return QW_STATUS_ERR_IO;
     }
-    ok = fwrite(data, 1, size, file) == size;
+    written = fwrite(data, 1, size, file) == size;
     if (fclose(file) != 0) {
-        ok = 0;
+        written = 0;
     }
-    return ok;
+    return written ? QW_STATUS_OK : QW_STATUS_ERR_IO;
 }
 
 /* Skips whitespace and '#' comments in a PBM header. */
@@ -107,13 +107,13 @@ static int decode_command(const char *input, const char *output) {
     unsigned char *bits;
     char header[64];
     size_t header_size;
-    int ok;
+    QwStatus ok;
 
     if (data == NULL) {
         fprintf(stderr, "jbig2: cannot read %s\n", input);
         return JBIG2_EXIT_IO;
     }
-    if (!qwjbig2_probe(data, size, &width, &height)) {
+    if (qwjbig2_probe(data, size, &width, &height) != QW_STATUS_OK) {
         fprintf(stderr, "jbig2: no page information segment in %s\n", input);
         free(data);
         return JBIG2_EXIT_FORMAT;
@@ -127,7 +127,7 @@ static int decode_command(const char *input, const char *output) {
     ok = qwjbig2_decode(data, size, width, height, bits, stride * height,
                         NULL, NULL);
     free(data);
-    if (!ok) {
+    if (ok != QW_STATUS_OK) {
         fprintf(stderr, "jbig2: cannot decode %s\n", input);
         free(bits);
         return JBIG2_EXIT_FORMAT;
@@ -147,7 +147,7 @@ static int decode_command(const char *input, const char *output) {
         free(pbm);
     }
     free(bits);
-    if (!ok) {
+    if (ok != QW_STATUS_OK) {
         fprintf(stderr, "jbig2: cannot write %s\n", output);
         return JBIG2_EXIT_IO;
     }
@@ -166,7 +166,7 @@ static int encode_command(const char *input, const char *output) {
     size_t bound;
     unsigned char *encoded;
     size_t encoded_size = 0;
-    int ok;
+    QwStatus ok;
 
     if (data == NULL) {
         fprintf(stderr, "jbig2: cannot read %s\n", input);
@@ -213,14 +213,14 @@ static int encode_command(const char *input, const char *output) {
     ok = qwjbig2_encode(raster, stride * (size_t)height, (uint32_t)width,
                         (uint32_t)height, encoded, bound, &encoded_size);
     free(data);
-    if (!ok) {
+    if (ok != QW_STATUS_OK) {
         fprintf(stderr, "jbig2: cannot encode %s\n", input);
         free(encoded);
         return JBIG2_EXIT_FORMAT;
     }
     ok = write_all(output, encoded, encoded_size);
     free(encoded);
-    if (!ok) {
+    if (ok != QW_STATUS_OK) {
         fprintf(stderr, "jbig2: cannot write %s\n", output);
         return JBIG2_EXIT_IO;
     }
@@ -236,7 +236,7 @@ static int info_command(const char *input) {
         fprintf(stderr, "jbig2: cannot read %s\n", input);
         return JBIG2_EXIT_IO;
     }
-    if (!qwjbig2_probe(data, size, &width, &height)) {
+    if (qwjbig2_probe(data, size, &width, &height) != QW_STATUS_OK) {
         fprintf(stderr, "jbig2: no page information segment in %s\n", input);
         free(data);
         return JBIG2_EXIT_FORMAT;

@@ -103,11 +103,11 @@ static void roundtrip(const char *label, uint32_t width, uint32_t height,
     paint_pattern(bits, width, height, pattern);
     snprintf(message, sizeof(message), "%s encode", label);
     CHECK(qwjbig2_encode(bits, inner, width, height, encoded, bound,
-                              &encoded_size),
+                              &encoded_size) == QW_STATUS_OK,
           message);
     snprintf(message, sizeof(message), "%s deterministic", label);
     CHECK(qwjbig2_encode(bits, inner, width, height, encoded2, bound,
-                              &encoded2_size),
+                              &encoded2_size) == QW_STATUS_OK,
           message);
     CHECK(encoded_size == encoded2_size &&
               memcmp(encoded, encoded2, encoded_size) == 0,
@@ -117,7 +117,7 @@ static void roundtrip(const char *label, uint32_t width, uint32_t height,
     memset(decoded, 0xAA, inner);
     snprintf(message, sizeof(message), "%s decode", label);
     CHECK(qwjbig2_decode(encoded, encoded_size, width, height, decoded,
-                              inner, &out_width, &out_height),
+                              inner, &out_width, &out_height) == QW_STATUS_OK,
           message);
     CHECK(out_width == width && out_height == height, "decoded dimensions");
     snprintf(message, sizeof(message), "%s pixel exact", label);
@@ -154,24 +154,24 @@ static void test_unsupported(void) {
     memset(bits, 0, sizeof(bits));
     bits[0] = 0xFFu;
     CHECK(qwjbig2_encode(bits, sizeof(bits), width, height, encoded,
-                              sizeof(encoded), &encoded_size),
+                              sizeof(encoded), &encoded_size) == QW_STATUS_OK,
           "unsupported fixture encodes");
     /* Truncated stream. */
-    CHECK(!qwjbig2_decode(encoded, 4u, width, height, decoded,
-                               sizeof(decoded), NULL, NULL),
+    CHECK(qwjbig2_decode(encoded, 4u, width, height, decoded,
+                               sizeof(decoded), NULL, NULL) != QW_STATUS_OK,
           "truncated stream rejected");
     /* Wrong dimensions. */
-    CHECK(!qwjbig2_decode(encoded, encoded_size, width + 1u, height,
-                               decoded, sizeof(decoded), NULL, NULL),
+    CHECK(qwjbig2_decode(encoded, encoded_size, width + 1u, height,
+                               decoded, sizeof(decoded), NULL, NULL) != QW_STATUS_OK,
           "dimension mismatch rejected");
     /* Tiny output buffer. */
-    CHECK(!qwjbig2_decode(encoded, encoded_size, width, height, decoded,
-                               1u, NULL, NULL),
+    CHECK(qwjbig2_decode(encoded, encoded_size, width, height, decoded,
+                               1u, NULL, NULL) != QW_STATUS_OK,
           "small output rejected");
     /* Random bytes are not a valid stream. */
     memset(encoded, 0x5A, sizeof(encoded));
-    CHECK(!qwjbig2_decode(encoded, sizeof(encoded), width, height,
-                               decoded, sizeof(decoded), NULL, NULL),
+    CHECK(qwjbig2_decode(encoded, sizeof(encoded), width, height,
+                               decoded, sizeof(decoded), NULL, NULL) != QW_STATUS_OK,
           "garbage rejected");
 }
 
@@ -189,7 +189,7 @@ static size_t build_mmr_stream(uint8_t *out, size_t capacity,
         return 0u;
     }
     if (!qwjbig2_mmr_g4_encode(bits, stride * height, width, height, g4,
-                                mq_bound, &g4_size)) {
+                               mq_bound, &g4_size)) {
         free(g4);
         return 0u;
     }
@@ -289,7 +289,7 @@ static void test_mmr_stream(void) {
                                     width, height);
     CHECK(encoded_size > 0u, "mmr stream built");
     CHECK(qwjbig2_decode(encoded, encoded_size, width, height, decoded,
-                              inner, NULL, NULL),
+                              inner, NULL, NULL) == QW_STATUS_OK,
           "mmr stream decodes");
     CHECK(memcmp(decoded, bits, inner) == 0, "mmr stream pixel exact");
 }
@@ -378,7 +378,7 @@ static void test_fixture(const char *jb2_path, const char *pbm_path) {
         decoded = (unsigned char *)malloc(stride * height);
         if (decoded != NULL) {
             CHECK(qwjbig2_decode(jb2, jb2_size, width, height, decoded,
-                                      stride * height, NULL, NULL) == 1,
+                                      stride * height, NULL, NULL) == QW_STATUS_OK,
                   "fixture decodes");
             CHECK(raster_size >= stride * height &&
                       memcmp(decoded, raster, stride * height) == 0,
@@ -432,7 +432,7 @@ static void test_bench_fixture(const char *name) {
         CHECK(qwjbig2_decode(jb2, jb2_size, QW_JBIG2_BENCH_WIDTH,
                                   QW_JBIG2_BENCH_HEIGHT, decoded,
                                   stride * QW_JBIG2_BENCH_HEIGHT, &width,
-                                  &height) == 1,
+                                  &height) == QW_STATUS_OK,
               "bench fixture decodes");
         CHECK(width == QW_JBIG2_BENCH_WIDTH &&
                   height == QW_JBIG2_BENCH_HEIGHT,

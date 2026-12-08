@@ -69,7 +69,7 @@ static void decode_guarded(const unsigned char *data, size_t size) {
     size_t i;
     int canary_ok = 1;
 
-    if (!qwjbig2_probe(data, size, &width, &height)) {
+    if (qwjbig2_probe(data, size, &width, &height) != QW_STATUS_OK) {
         return;
     }
     if (width == 0u || height == 0u || width > 100000u || height > 100000u) {

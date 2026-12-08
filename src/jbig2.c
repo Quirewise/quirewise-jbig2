@@ -788,8 +788,8 @@ static int qw_jb2_reorder_random(const uint8_t *data, size_t size,
 static int qw_probe_sequential(const uint8_t *data, size_t size, size_t offset,
                                uint32_t *width, uint32_t *height);
 
-int qwjbig2_probe(const uint8_t *data, size_t size, uint32_t *width,
-                  uint32_t *height) {
+static int qwjbig2_probe_impl(const uint8_t *data, size_t size, uint32_t *width,
+                  uint32_t *height){
     if (data == NULL || size == 0u) {
         return 0;
     }
@@ -813,6 +813,13 @@ int qwjbig2_probe(const uint8_t *data, size_t size, uint32_t *width,
     }
     return qw_probe_sequential(data, size, 0u, width, height);
 }
+QwStatus qwjbig2_probe(const uint8_t *data, size_t size, uint32_t *width,
+                  uint32_t *height) {
+    return qwjbig2_probe_impl(data, size, width, height)
+               ? QW_STATUS_OK
+               : QW_STATUS_ERR_FORMAT;
+}
+
 
 static int qw_probe_sequential(const uint8_t *data, size_t size, size_t offset,
                                uint32_t *width, uint32_t *height) {
@@ -861,9 +868,9 @@ size_t qwjbig2_encode_bound(uint32_t width, uint32_t height) {
     return (pixels / 8u) * 3u + (pixels / 8u) / 2u + 8192u;
 }
 
-int qwjbig2_encode(const uint8_t *bits, size_t bits_size, uint32_t width,
+static int qwjbig2_encode_impl(const uint8_t *bits, size_t bits_size, uint32_t width,
                         uint32_t height, uint8_t *out, size_t out_capacity,
-                        size_t *out_size) {
+                        size_t *out_size){
     size_t stride;
     size_t pos = 0u;
     size_t mq_size = 0u;
@@ -935,6 +942,14 @@ int qwjbig2_encode(const uint8_t *bits, size_t bits_size, uint32_t width,
     *out_size = pos;
     return 1;
 }
+QwStatus qwjbig2_encode(const uint8_t *bits, size_t bits_size, uint32_t width,
+                        uint32_t height, uint8_t *out, size_t out_capacity,
+                        size_t *out_size) {
+    return qwjbig2_encode_impl(bits, bits_size, width, height, out, out_capacity, out_size)
+               ? QW_STATUS_OK
+               : QW_STATUS_ERR_FORMAT;
+}
+
 
 /* Grow a striped page whose height was declared unknown. */
 static int qw_jb2_page_reserve(uint8_t **page, size_t stride, uint32_t *height,
@@ -1145,9 +1160,9 @@ static int qw_jb2_reorder_random(const uint8_t *data, size_t size,
     return 1;
 }
 
-int qwjbig2_decode(const uint8_t *data, size_t size, uint32_t width,
+static int qwjbig2_decode_impl(const uint8_t *data, size_t size, uint32_t width,
                         uint32_t height, uint8_t *out, size_t out_capacity,
-                        uint32_t *out_width, uint32_t *out_height) {
+                        uint32_t *out_width, uint32_t *out_height){
     size_t offset = 0u;
     uint8_t *page = NULL;
     size_t stride = 0u;
@@ -1179,7 +1194,7 @@ int qwjbig2_decode(const uint8_t *data, size_t size, uint32_t width,
                                        &sequential_size)) {
                 return 0;
             }
-            ok = qwjbig2_decode(sequential, sequential_size, width,
+            ok = qwjbig2_decode_impl(sequential, sequential_size, width,
                                      height, out, out_capacity, out_width,
                                      out_height);
             free(sequential);
@@ -2024,3 +2039,11 @@ done:
     free(page);
     return status;
 }
+QwStatus qwjbig2_decode(const uint8_t *data, size_t size, uint32_t width,
+                        uint32_t height, uint8_t *out, size_t out_capacity,
+                        uint32_t *out_width, uint32_t *out_height) {
+    return qwjbig2_decode_impl(data, size, width, height, out, out_capacity, out_width, out_height)
+               ? QW_STATUS_OK
+               : QW_STATUS_ERR_FORMAT;
+}
+

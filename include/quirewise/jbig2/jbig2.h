@@ -38,6 +38,8 @@
  * ink, rows concatenated top to bottom and padded to a byte boundary.
  */
 
+#include "quirewise/types/status.h"
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -59,7 +61,7 @@ size_t qwjbig2_row_bytes(uint32_t width);
  * Returns 1 and writes both dimensions on success; 0 when the stream has no
  * usable page information segment. Either dimension pointer may be NULL.
  */
-int qwjbig2_probe(const uint8_t *data, size_t size, uint32_t *width,
+QwStatus qwjbig2_probe(const uint8_t *data, size_t size, uint32_t *width,
                   uint32_t *height);
 
 /* Upper bound for qwjbig2_encode output. */
@@ -70,7 +72,7 @@ size_t qwjbig2_encode_bound(uint32_t width, uint32_t height);
  * `bits_size` must be at least qwjbig2_row_bytes(width) * height.
  * Returns 1 on success and writes the byte length through `out_size`.
  */
-int qwjbig2_encode(const uint8_t *bits, size_t bits_size, uint32_t width,
+QwStatus qwjbig2_encode(const uint8_t *bits, size_t bits_size, uint32_t width,
                    uint32_t height, uint8_t *out, size_t out_capacity,
                    size_t *out_size);
 
@@ -84,7 +86,7 @@ int qwjbig2_encode(const uint8_t *bits, size_t bits_size, uint32_t width,
  * Call qwjbig2_probe first when the dimensions are not known in advance.
  * Returns 1 on success, 0 for malformed or unsupported streams.
  */
-int qwjbig2_decode(const uint8_t *data, size_t size, uint32_t width,
+QwStatus qwjbig2_decode(const uint8_t *data, size_t size, uint32_t width,
                    uint32_t height, uint8_t *out, size_t out_capacity,
                    uint32_t *out_width, uint32_t *out_height);
 
