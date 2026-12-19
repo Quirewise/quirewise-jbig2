@@ -37,6 +37,25 @@ embedded stream.
 
 Anything outside that surface returns `0` instead of rendering garbage.
 
+## Future extensions (not implemented)
+
+The capability table above is the supported surface; the following standard
+features remain on the extension list and must not be reported as supported:
+
+- Encoder: only one page with one immediate generic region (MQ, template 0,
+  OR combination) is encoded. Symbol/text/pattern/refinement/halftone
+  encoding, MMR encoding, striped or unknown-height output, random-access
+  output and multi-page streams are not implemented.
+- Decoder: segment types, region modes or context features outside the table
+  above are rejected with a format error instead of being guessed. That
+  includes unsupported template/AT forms, unsupported segment combinations and
+  malformed streams. Decoded output is always lossless bilevel.
+- Lossy coding, colour/multi-component extensions and unknown-height pages
+  without striped-page information are not implemented.
+
+These limits are unchanged by the source split into `jbig2.c`, `jbig2_mq.c`,
+`jbig2_generic.c`, `jbig2_stream.c` and `jbig2_decode.c`.
+
 ## API
 
 ```c

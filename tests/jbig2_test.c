@@ -294,6 +294,162 @@ static void test_mmr_stream(void) {
     CHECK(memcmp(decoded, bits, inner) == 0, "mmr stream pixel exact");
 }
 
+/* Builds a page-info plus one immediate generic region (MMR) where the
+ * region may be larger than the fixed page, matching streams whose
+ * unknown-length upper bound exceeds the page height. */
+static size_t build_mmr_region_stream(uint8_t *out, size_t capacity,
+                                      const uint8_t *bits, size_t stride,
+                                      uint32_t page_width, uint32_t page_height,
+                                      uint32_t rw, uint32_t rh,
+                                      uint32_t rx, uint32_t ry) {
+    size_t mq_bound = qwjbig2_mmr_g4_bound(rw, rh);
+    uint8_t *g4 = (uint8_t *)malloc(mq_bound);
+    size_t g4_size = 0u;
+    size_t pos = 0u;
+    size_t data_size;
+    if (g4 == NULL) {
+        return 0u;
+    }
+    if (!qwjbig2_mmr_g4_encode(bits, stride * rh, rw, rh, g4, mq_bound,
+                               &g4_size)) {
+        free(g4);
+        return 0u;
+    }
+    {
+        uint8_t header[11] = {0, 0, 0, 0, 48, 0, 1, 0, 0, 0, 19};
+        uint8_t info[19];
+        memset(info, 0, sizeof(info));
+        info[0] = (uint8_t)(page_width >> 24);
+        info[1] = (uint8_t)(page_width >> 16);
+        info[2] = (uint8_t)(page_width >> 8);
+        info[3] = (uint8_t)page_width;
+        info[4] = (uint8_t)(page_height >> 24);
+        info[5] = (uint8_t)(page_height >> 16);
+        info[6] = (uint8_t)(page_height >> 8);
+        info[7] = (uint8_t)page_height;
+        info[16] = 0x01u;
+        if (pos + sizeof(header) + sizeof(info) > capacity) {
+            free(g4);
+            return 0u;
+        }
+        memcpy(out + pos, header, sizeof(header));
+        pos += sizeof(header);
+        memcpy(out + pos, info, sizeof(info));
+        pos += sizeof(info);
+    }
+    data_size = 18u + g4_size;
+    {
+        uint8_t header[12];
+        header[0] = 0u;
+        header[1] = 0u;
+        header[2] = 0u;
+        header[3] = 1u;
+        header[4] = 38u;
+        header[5] = 0u;
+        header[6] = 1u;
+        header[7] = (uint8_t)(data_size >> 24);
+        header[8] = (uint8_t)(data_size >> 16);
+        header[9] = (uint8_t)(data_size >> 8);
+        header[10] = (uint8_t)data_size;
+        header[11] = 0u;
+        if (pos + 11u + 18u + g4_size > capacity) {
+            free(g4);
+            return 0u;
+        }
+        memcpy(out + pos, header, 11u);
+        pos += 11u;
+    }
+    {
+        uint8_t region[18];
+        memset(region, 0, sizeof(region));
+        region[0] = (uint8_t)(rw >> 24);
+        region[1] = (uint8_t)(rw >> 16);
+        region[2] = (uint8_t)(rw >> 8);
+        region[3] = (uint8_t)rw;
+        region[4] = (uint8_t)(rh >> 24);
+        region[5] = (uint8_t)(rh >> 16);
+        region[6] = (uint8_t)(rh >> 8);
+        region[7] = (uint8_t)rh;
+        region[8] = (uint8_t)(rx >> 24);
+        region[9] = (uint8_t)(rx >> 16);
+        region[10] = (uint8_t)(rx >> 8);
+        region[11] = (uint8_t)rx;
+        region[12] = (uint8_t)(ry >> 24);
+        region[13] = (uint8_t)(ry >> 16);
+        region[14] = (uint8_t)(ry >> 8);
+        region[15] = (uint8_t)ry;
+        region[17] = 1u; /* MMR */
+        memcpy(out + pos, region, sizeof(region));
+        pos += sizeof(region);
+    }
+    memcpy(out + pos, g4, g4_size);
+    pos += g4_size;
+    {
+        uint8_t eop[11] = {0, 0, 0, 2, 49, 0, 1, 0, 0, 0, 0};
+        uint8_t eof[11] = {0, 0, 0, 3, 51, 0, 0, 0, 0, 0, 0};
+        if (pos + sizeof(eop) + sizeof(eof) > capacity) {
+            free(g4);
+            return 0u;
+        }
+        memcpy(out + pos, eop, sizeof(eop));
+        pos += sizeof(eop);
+        memcpy(out + pos, eof, sizeof(eof));
+        pos += sizeof(eof);
+    }
+    free(g4);
+    return pos;
+}
+
+/* A 450-row generic region placed on a 400-row page must be composited
+ * only for the visible rows instead of writing past the page bitmap. */
+static void test_generic_region_clipped(void) {
+    uint32_t width = 61u;
+    uint32_t page_height = 400u;
+    uint32_t region_height = 450u;
+    size_t stride = ((size_t)width + 7u) / 8u;
+    size_t region_inner = stride * region_height;
+    size_t page_inner = stride * page_height;
+    uint8_t *bits;
+    uint8_t *encoded;
+    uint8_t *decoded;
+    size_t encoded_size;
+    size_t bound = 65536u;
+    memset(&bits, 0, sizeof(bits));
+    bits = (uint8_t *)malloc(region_inner);
+    encoded = (uint8_t *)malloc(bound);
+    decoded = (uint8_t *)malloc(page_inner + 64u);
+    CHECK(bits != NULL && encoded != NULL && decoded != NULL,
+          "clipped-region buffers");
+    if (bits == NULL || encoded == NULL || decoded == NULL) {
+        free(bits);
+        free(encoded);
+        free(decoded);
+        return;
+    }
+    paint_pattern(bits, width, region_height, 1);
+    encoded_size = build_mmr_region_stream(encoded, bound, bits, stride,
+                                           width, page_height, width,
+                                           region_height, 0u, 0u);
+    CHECK(encoded_size > 0u, "clipped-region stream built");
+    memset(decoded, 0xA5, page_inner + 64u);
+    CHECK(qwjbig2_decode(encoded, encoded_size, width, page_height, decoded,
+                         page_inner + 64u, NULL, NULL) == QW_STATUS_OK,
+          "clipped-region stream decodes");
+    CHECK(memcmp(decoded, bits, page_inner) == 0,
+          "only page rows are composited");
+    {
+        size_t i;
+        int guard = 1;
+        for (i = 0u; i < 64u; ++i) {
+            if (decoded[page_inner + i] != 0xA5u) guard = 0;
+        }
+        CHECK(guard, "decode stops at the output capacity");
+    }
+    free(bits);
+    free(encoded);
+    free(decoded);
+}
+
 static unsigned char *read_file(const char *path, size_t *size) {
     FILE *file = fopen(path, "rb");
     unsigned char *data;
@@ -455,6 +611,7 @@ int main(void) {
     test_roundtrips();
     test_unsupported();
     test_mmr_stream();
+    test_generic_region_clipped();
     fixture_path(symbol_jb2, sizeof(symbol_jb2), "symbol-dict.jb2");
     fixture_path(symbol_pbm, sizeof(symbol_pbm), "symbol-dict.pbm");
     test_fixture(symbol_jb2, symbol_pbm);

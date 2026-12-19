@@ -28,6 +28,10 @@ endif()
 
 add_library(quirewise_jbig2 ${QW_LIBRARY_TYPE}
     src/jbig2.c
+    src/jbig2_mq.c
+    src/jbig2_generic.c
+    src/jbig2_stream.c
+    src/jbig2_decode.c
     src/internal/mmr.c)
 add_library(Quirewise::Jbig2 ALIAS quirewise_jbig2)
 set_target_properties(quirewise_jbig2 PROPERTIES
