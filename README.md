@@ -13,7 +13,7 @@ be versioned, shipped and embedded on its own.
 The commonly available JBIG2 decoders are either part of a very large stack
 (MuPDF, Ghostscript) or licensed in a way that is hard to ship inside a closed
 product (MuPDF is AGPL-3.0 or a commercial licence). This implementation is
-MIT, has no third-party code in the build, and fails cleanly on anything it
+Apache-2.0, has no third-party code in the build, and fails cleanly on anything it
 does not understand.
 
 ## Scope
@@ -108,6 +108,6 @@ Exit codes: `0` ok, `2` usage, `4` format, `5` io, `6` resource.
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE) and [SECURITY.md](SECURITY.md).
+Apache-2.0. See [LICENSE](LICENSE) and [SECURITY.md](SECURITY.md).
 
 Part of the Quirewise codec family.
