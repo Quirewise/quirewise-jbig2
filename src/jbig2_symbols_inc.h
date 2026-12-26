@@ -241,7 +241,7 @@ static int qw_jb2_int_decode(QwJb2MqDecoder *mq, QwJb2IntModel *model,
     int bit;
     int n_tail;
     int offset;
-    int32_t v = 0;
+    uint64_t v = 0;
     int i;
 
 #ifdef QW_JB2_DEBUG
@@ -295,17 +295,23 @@ static int qw_jb2_int_decode(QwJb2MqDecoder *mq, QwJb2IntModel *model,
         fprintf(stderr, "INT tail%d=%d C=%08x A=%04x CT=%d\n", i, bit, mq->c, mq->a, mq->ct);
 #endif
         prev = ((prev << 1) & 511) | (prev & 256) | bit;
-        v = (v << 1) | (int32_t)bit;
+        v = (v << 1) | (uint64_t)bit;
     }
-    v += offset;
-    if (sign) {
-        if (v == 0) {
+    {
+        int64_t result = (int64_t)v + (int64_t)offset;
+        if (sign) {
+            if (result == 0) {
+                *value = QW_JB2_OOB;
+                return 1;
+            }
+            result = -result;
+        }
+        if (result < INT32_MIN || result > INT32_MAX) {
             *value = QW_JB2_OOB;
             return 1;
         }
-        v = -v;
+        *value = (int32_t)result;
     }
-    *value = v;
     return 1;
 }
 
